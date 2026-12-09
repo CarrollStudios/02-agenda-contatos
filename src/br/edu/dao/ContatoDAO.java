@@ -1,86 +1,260 @@
+//é temporario, depois deve ser excluido
 package br.edu.dao;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Date;
+import java.sql.Types;
+import java.util.ArrayList;
 import java.util.List;
 
+import br.edu.conexao.ConexaoMySQL;
+import br.edu.modelo.Categoria;
 import br.edu.modelo.Contato;
 
 public class ContatoDAO {
-	
-	private String caminhoArquivo;
 
-	public ContatoDAO(String caminhoArquivo) {
-		this.caminhoArquivo = caminhoArquivo;
-	}
+    private Connection conexao;
 
-	public boolean salvarContatos(List<Contato> contatos) {
+    public ContatoDAO() {
+        this.conexao = ConexaoMySQL.conectar();
+    }
 
-	    try (PrintWriter pw = new PrintWriter(new FileWriter(caminhoArquivo))) {
+    // CADASTRAR CONTATO
+    public boolean cadastrarContato(Contato contato) throws SQLException {
 
-	        for (Contato contato : contatos) {
+        String sql = "INSERT INTO contato "
+                + "(login_usuario, nome, telefone, email, aniversario, "
+                + "observacao, favorito, categoria) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
-	            String linha = contato.getNome() + ";"
-	                         + contato.getCelular() + ";"
-	                         + contato.getEmail();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
 
-	            pw.println(linha);
-	        }
+            stmt.setString(1, contato.getLoginUsuario());
+            stmt.setString(2, contato.getNome());
+            stmt.setString(3, contato.getTelefone());
+            stmt.setString(4, contato.getEmail());
 
-	        System.out.println("Contatos salvos com sucesso!");
-	        return true;
+            if (contato.getAniversario() != null) {
+                stmt.setDate(5, Date.valueOf(contato.getAniversario()));
+            } else {
+                stmt.setNull(5, Types.DATE);
+            }
 
-	    } catch (IOException e) {
+            stmt.setString(6, contato.getObservacao());
+            stmt.setBoolean(7, contato.isFavorito());
 
-	        System.out.println("Erro ao salvar os contatos!");
-	        System.out.println("Motivo: " + e.getMessage());
-	        return false;
-	    }
-	}
-	
-	public void carregarContatos(List<Contato> contatos) {
+            if (contato.getCategoria() != null) {
+                stmt.setString(8, contato.getCategoria().getDescricao());
+            } else {
+                stmt.setNull(8, Types.VARCHAR);
+            }
 
-	    File arquivo = new File(caminhoArquivo);
+            return stmt.executeUpdate() > 0;
+        }
+    }
 
-	    if (!arquivo.exists()) return;
+    // LISTAR CONTATOS
+    public List<Contato> listarContatos(String loginUsuario)
+            throws SQLException {
 
-	    try (BufferedReader br = new BufferedReader(new FileReader(arquivo))) {
+        List<Contato> contatos = new ArrayList<>();
 
-	        String linha;
+        String sql = "SELECT * FROM contato "
+                + "WHERE login_usuario = ? ORDER BY nome ASC";
 
-	        while ((linha = br.readLine()) != null) {
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
 
-	        	// Mantém colunas vazias para não estourar o índice do array
-                String[] dados = linha.split(";", -1);
+            stmt.setString(1, loginUsuario);
 
-                // 1. Verifica se a estrutura tem exatamente 3 colunas
-                // 2. Garante que nenhuma das 3 colunas está vazia ou cheia de espaços
-                if (dados.length == 3 
-                        && !dados[0].trim().isEmpty() 
-                        && !dados[1].trim().isEmpty() 
-                        && !dados[2].trim().isEmpty()) {
+            try (ResultSet resultado = stmt.executeQuery()) {
 
-                    // Remove espaços sobressalentes nas pontas antes de salvar
-                    Contato contato = new Contato(
-                        dados[0].trim(), 
-                        dados[1].trim(), 
-                        dados[2].trim()
-                    );
-                    contatos.add(contato);
+                while (resultado.next()) {
+                    contatos.add(mapearContato(resultado));
+                }
+            }
+        }
 
-	            } else {
-	            	// Agora qualquer linha como ";;", "Joao;;", ou "Joao;123" vai cair aqui
-                    System.out.println("Registro inválido ignorado: " + linha);
-	            }
-	        }
-	    } catch (IOException e) {
-	        System.out.println("Erro ao carregar os contatos!");
-	        System.out.println("Motivo: " + e.getMessage());
-	    }
-	}
+        return contatos;
+    }
 
+    // PESQUISAR POR ID
+    public Contato pesquisarPorId(int idContato, String loginUsuario)
+            throws SQLException {
+
+        String sql = "SELECT * FROM contato "
+                + "WHERE id_contato = ? AND login_usuario = ?";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+
+            stmt.setInt(1, idContato);
+            stmt.setString(2, loginUsuario);
+
+            try (ResultSet resultado = stmt.executeQuery()) {
+
+                if (resultado.next()) {
+                    return mapearContato(resultado);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // PESQUISAR POR NOME
+    public List<Contato> pesquisarPorNome(String nome, String loginUsuario)
+            throws SQLException {
+
+        List<Contato> contatos = new ArrayList<>();
+
+        String sql = "SELECT * FROM contato "
+                + "WHERE login_usuario = ? AND nome LIKE ? "
+                + "ORDER BY nome ASC";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+
+            stmt.setString(1, loginUsuario);
+            stmt.setString(2, "%" + nome + "%");
+
+            try (ResultSet resultado = stmt.executeQuery()) {
+
+                while (resultado.next()) {
+                    contatos.add(mapearContato(resultado));
+                }
+            }
+        }
+
+        return contatos;
+    }
+
+    // EDITAR CONTATO
+    public boolean editarContato(Contato contato) throws SQLException {
+
+        String sql = "UPDATE contato SET nome = ?, telefone = ?, "
+                + "email = ?, aniversario = ?, observacao = ?, "
+                + "favorito = ?, categoria = ? "
+                + "WHERE id_contato = ? AND login_usuario = ?";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+
+            stmt.setString(1, contato.getNome());
+            stmt.setString(2, contato.getTelefone());
+            stmt.setString(3, contato.getEmail());
+
+            if (contato.getAniversario() != null) {
+                stmt.setDate(4, Date.valueOf(contato.getAniversario()));
+            } else {
+                stmt.setNull(4, Types.DATE);
+            }
+
+            stmt.setString(5, contato.getObservacao());
+            stmt.setBoolean(6, contato.isFavorito());
+
+            if (contato.getCategoria() != null) {
+                stmt.setString(7, contato.getCategoria().getDescricao());
+            } else {
+                stmt.setNull(7, Types.VARCHAR);
+            }
+
+            stmt.setInt(8, contato.getIdContato());
+            stmt.setString(9, contato.getLoginUsuario());
+
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    // EXCLUIR CONTATO
+    public boolean excluirContato(int idContato, String loginUsuario)
+            throws SQLException {
+
+        String sql = "DELETE FROM contato "
+                + "WHERE id_contato = ? AND login_usuario = ?";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+
+            stmt.setInt(1, idContato);
+            stmt.setString(2, loginUsuario);
+
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    // ALTERAR FAVORITO
+    public boolean alterarFavorito(int idContato, String loginUsuario,
+            boolean favorito) throws SQLException {
+
+        String sql = "UPDATE contato SET favorito = ? "
+                + "WHERE id_contato = ? AND login_usuario = ?";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+
+            stmt.setBoolean(1, favorito);
+            stmt.setInt(2, idContato);
+            stmt.setString(3, loginUsuario);
+
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    // CONVERTER RESULTADO DO BANCO EM OBJETO CONTATO
+    private Contato mapearContato(ResultSet resultado) throws SQLException {
+
+        Contato contato = new Contato();
+
+        contato.setIdContato(resultado.getInt("id_contato"));
+        contato.setLoginUsuario(resultado.getString("login_usuario"));
+        contato.setNome(resultado.getString("nome"));
+        contato.setTelefone(resultado.getString("telefone"));
+        contato.setEmail(resultado.getString("email"));
+
+        Date data = resultado.getDate("aniversario");
+
+        if (data != null) {
+            contato.setAniversario(data.toLocalDate());
+        }
+
+        contato.setObservacao(resultado.getString("observacao"));
+        contato.setFavorito(resultado.getBoolean("favorito"));
+
+        String categoria = resultado.getString("categoria");
+
+        if (categoria != null && !categoria.trim().isEmpty()) {
+
+            switch (categoria.trim().toLowerCase()) {
+
+                case "família":
+                case "familia":
+                    contato.setCategoria(Categoria.FAMILIA);
+                    break;
+
+                case "trabalho":
+                    contato.setCategoria(Categoria.TRABALHO);
+                    break;
+
+                case "amigos":
+                    contato.setCategoria(Categoria.AMIGOS);
+                    break;
+
+                default:
+                    contato.setCategoria(null);
+                    break;
+            }
+        }
+
+        return contato;
+    }
+
+    // FECHAR CONEXÃO
+    public void fecharConexao() {
+
+        try {
+            if (conexao != null && !conexao.isClosed()) {
+                conexao.close();
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao fechar conexão: " + e.getMessage());
+        }
+    }
 }
