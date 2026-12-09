@@ -1,9 +1,15 @@
+
 package br.edu.visao;
 
+import java.sql.SQLException;
+import java.time.LocalDate;
+
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Scanner;
 
 import br.edu.controle.AgendaController;
+import br.edu.modelo.Categoria;
 import br.edu.modelo.Contato;
 
 public class AgendaView {
@@ -14,265 +20,367 @@ public class AgendaView {
     public AgendaView(Scanner sc) {
         this.sc = sc;
     }
-    
-    public AgendaView(Scanner sc, AgendaController controller) {
-        this.sc = sc;
+
+    public void setController(AgendaController controller) {
         this.controller = controller;
     }
-    
-    public void mostrarInicializacao() {
 
-        System.out.println("================================");
-        System.out.println("       AGENDA DE CONTATOS       ");
-        System.out.println("================================");
-        System.out.println("Versão: V5.1.0");
-    }
-
-    public void mostrarMenu() {
-
-        System.out.println();
-        System.out.println("1 - Adicionar contato");
-        System.out.println("2 - Listar contatos");
-        System.out.println("3 - Procurar contato");
-        System.out.println("4 - Alterar contato");
-        System.out.println("5 - Excluir contato");
-        System.out.println("6 - Sair");
-        System.out.println("7 - Sobre");
-    }
-
-    public int selecionarOpcao() {
-
-        System.out.print("Escolha uma opção: ");
-
-        int opcao = sc.nextInt();
-        sc.nextLine();
-
-        return opcao;
-    }
-    
+    // MENU PRINCIPAL
     public void iniciar() {
 
-        mostrarInicializacao();
+        if (controller == null) {
+            System.out.println("Controller não configurado.");
+            return;
+        }
+
         int opcao;
 
         do {
-            mostrarMenu();
-            opcao = selecionarOpcao();
+            System.out.println("\n===== AGENDA DE CONTATOS =====");
+            System.out.println("1 - Cadastrar contato");
+            System.out.println("2 - Listar contatos");
+            System.out.println("3 - Pesquisar contato");
+            System.out.println("4 - Atualizar contato");
+            System.out.println("5 - Excluir contato");
+            System.out.println("6 - Alterar favorito");
+            System.out.println("0 - Sair");
+            System.out.print("Escolha uma opção: ");
+
+            opcao = lerInteiro();
 
             switch (opcao) {
+                case 1:
+                    executarInclusao();
+                    break;
 
-                case 1 -> executarInclusao();
-                case 2 -> executarListagem();
-                case 3 -> executarPesquisa();
-                case 4 -> executarAtualizacao();
-                case 5 -> executarExclusao();
-                case 6 -> {if (executarSaida()) return;}
-                case 7 -> mostrarSobre();
-                default -> mostrarMensagem("Opção inválida!");
+                case 2:
+                    mostrarContatos();
+                    break;
+
+                case 3:
+                    executarPesquisa();
+                    break;
+
+                case 4:
+                    executarAtualizacao();
+                    break;
+
+                case 5:
+                    executarExclusao();
+                    break;
+
+                case 6:
+                    executarFavorito();
+                    break;
+
+                case 0:
+                    System.out.println("Encerrando agenda...");
+                    break;
+
+                default:
+                    System.out.println("Opção inválida.");
             }
 
-        } while (true);
+        } while (opcao != 0);
     }
-    
-    public void mostrarEncerramento() {
 
-        System.out.println();
-        System.out.println("Encerrando a Agenda de Contatos...");
-        System.out.println("Até a próxima!");
-    }
-    
-    public void mostrarSobre() {
-
-        System.out.println();
-        System.out.println("=== SOBRE O SISTEMA ===");
-        System.out.println("Aplicação: Agenda de Contatos");
-        System.out.println("Versão: V5.1.0");
-        System.out.println("Linguagem: Java");
-        System.out.println("Arquitetura: MVC");
-        System.out.println("Persistência: DAO / Arquivo TXT");
-    }
-    
-    //Inclusão
+    // CADASTRAR CONTATO
     public void executarInclusao() {
 
-        Contato contato = lerContato();
+        System.out.println("\n===== NOVO CONTATO =====");
 
-        controller.adicionarContato(contato);
+        Contato contato = lerCamposContato();
 
-        mostrarMensagem("Contato adicionado com sucesso!");
-    }
-    
-    //Listagem
-    public void executarListagem() {
-
-        List<Contato> contatos = controller.listarContatos();
-
-        mostrarContatos(contatos);
-    }
-    
-    //Pesquisa
-    public void executarPesquisa() {
-
-        String nome = lerNomePesquisa();
-
-        Contato contato = controller.pesquisarContato(nome);
-
-        mostrarResultadoPesquisa(contato);
-    }
-    
-    //Atualização
-    public void executarAtualizacao() {
-
-        String nome = lerNomePesquisa();
-
-        Contato contato = controller.pesquisarContato(nome);
-
-        if (contato == null) {
-            mostrarMensagem("Contato não encontrado!");
-            return;
-        }
-
-        mostrarResultadoPesquisa(contato);
-
-        Contato novosDados = lerDadosAtualizacao();
-
-        boolean atualizado = controller.atualizarContato(
-                nome,
-                novosDados.getNome(),
-                novosDados.getCelular(),
-                novosDados.getEmail()
-        );
-
-        if (atualizado) {
-            mostrarMensagem("Contato atualizado com sucesso!");
-        } else {
-            mostrarMensagem("Não foi possível atualizar o contato.");
-        }
-    }
-    
-    //Exclusão
-    public void executarExclusao() {
-
-        String nome = lerNomePesquisa();
-
-        Contato contato = controller.pesquisarContato(nome);
-
-        if (contato == null) {
-            mostrarMensagem("Contato não encontrado!");
-            return;
-        }
-
-        mostrarResultadoPesquisa(contato);
-
-        if (confirmarExclusao()) {
-
-            boolean excluido = controller.excluirContato(nome);
-
-            if (excluido) {
-                mostrarMensagem("Contato excluído com sucesso!");
+        try {
+            if (controller.adicionarContato(contato)) {
+                mostrarMensagem("Contato cadastrado com sucesso!");
             } else {
-                mostrarMensagem("Não foi possível excluir o contato.");
+                mostrarMensagem(controller.validar(contato));
             }
 
-        } else {
-            mostrarMensagem("Exclusão cancelada.");
+        } catch (SQLException e) {
+            mostrarMensagem("Erro ao cadastrar: " + e.getMessage());
         }
     }
-    
-    public Contato lerContato() {
 
-        System.out.println("=== ADICIONAR CONTATO ===");
+    // LER DADOS DO CONTATO
+    private Contato lerCamposContato() {
 
-        System.out.print("Digite o nome: ");
+        System.out.print("Nome: ");
         String nome = sc.nextLine();
 
-        System.out.print("Digite o celular: ");
-        String celular = sc.nextLine();
+        System.out.print("Telefone: ");
+        String telefone = sc.nextLine();
 
-        System.out.print("Digite o email: ");
+        System.out.print("E-mail (opcional): ");
         String email = sc.nextLine();
 
-        return new Contato(nome, celular, email);
+        System.out.print("Aniversário (AAAA-MM-DD ou vazio): ");
+        String dataTexto = sc.nextLine();
+
+        LocalDate aniversario = null;
+
+        if (!dataTexto.trim().isEmpty()) {
+            try {
+                aniversario = LocalDate.parse(dataTexto);
+            } catch (DateTimeParseException e) {
+                System.out.println("Data inválida. Aniversário ficará vazio.");
+            }
+        }
+
+        System.out.print("Observação (opcional): ");
+        String observacao = sc.nextLine();
+
+        Categoria categoria = lerCategoria();
+
+        System.out.print("É favorito? (s/n): ");
+        boolean favorito = sc.nextLine().equalsIgnoreCase("s");
+
+        Contato contato = new Contato(nome, telefone, email);
+
+        contato.setAniversario(aniversario);
+        contato.setObservacao(observacao);
+        contato.setCategoria(categoria);
+        contato.setFavorito(favorito);
+
+        return contato;
     }
-    
-    public String lerNomePesquisa() {
 
-        System.out.println("\n=== PESQUISAR CONTATO ===");
+    // ESCOLHER CATEGORIA
+    private Categoria lerCategoria() {
 
-        System.out.print("Digite o nome do contato: ");
+        System.out.println("Categoria:");
+        System.out.println("1 - Família");
+        System.out.println("2 - Trabalho");
+        System.out.println("3 - Amigos");
+        System.out.println("0 - Nenhuma");
 
-        return sc.nextLine();
+        System.out.print("Escolha: ");
+
+        int opcao = lerInteiro();
+
+        switch (opcao) {
+            case 1:
+                return Categoria.FAMILIA;
+
+            case 2:
+                return Categoria.TRABALHO;
+
+            case 3:
+                return Categoria.AMIGOS;
+
+            default:
+                return null;
+        }
     }
-    
-    public Contato lerDadosAtualizacao() {
 
-        System.out.println("\n=== NOVOS DADOS ===");
+    // LISTAR CONTATOS
+    public void mostrarContatos() {
 
-        System.out.print("Novo nome: ");
-        String nome = sc.nextLine();
+        try {
+            List<Contato> contatos = controller.listarContatos();
 
-        System.out.print("Novo celular: ");
-        String celular = sc.nextLine();
+            System.out.println("\n===== CONTATOS =====");
 
-        System.out.print("Novo email: ");
-        String email = sc.nextLine();
+            if (contatos.isEmpty()) {
+                System.out.println("Nenhum contato cadastrado.");
+                return;
+            }
 
-        return new Contato(nome, celular, email);
+            for (Contato contato : contatos) {
+                exibirContato(contato);
+            }
+
+        } catch (SQLException e) {
+            mostrarMensagem("Erro ao listar contatos: " + e.getMessage());
+        }
     }
-    
-    public void mostrarMensagem(String mensagem) {
+
+    // PESQUISAR CONTATO
+    public void executarPesquisa() {
+
+        System.out.println("\n===== PESQUISAR CONTATO =====");
+        System.out.println("1 - Pesquisar por ID");
+        System.out.println("2 - Pesquisar por nome");
+        System.out.print("Escolha: ");
+
+        int opcao = lerInteiro();
+
+        try {
+            if (opcao == 1) {
+
+                System.out.print("Digite o ID: ");
+                int id = lerInteiro();
+
+                Contato contato = controller.pesquisarContatoPorId(id);
+
+                if (contato != null) {
+                    exibirContato(contato);
+                } else {
+                    mostrarMensagem("Contato não encontrado.");
+                }
+
+            } else if (opcao == 2) {
+
+                System.out.print("Digite o nome: ");
+                String nome = sc.nextLine();
+
+                List<Contato> contatos =
+                        controller.pesquisarContatosPorNome(nome);
+
+                if (contatos.isEmpty()) {
+                    mostrarMensagem("Nenhum contato encontrado.");
+                } else {
+                    for (Contato contato : contatos) {
+                        exibirContato(contato);
+                    }
+                }
+
+            } else {
+                mostrarMensagem("Opção inválida.");
+            }
+
+        } catch (SQLException e) {
+            mostrarMensagem("Erro na pesquisa: " + e.getMessage());
+        }
+    }
+
+    // ATUALIZAR CONTATO
+    public void executarAtualizacao() {
+
+        System.out.println("\n===== ATUALIZAR CONTATO =====");
+
+        System.out.print("Digite o ID do contato: ");
+        int id = lerInteiro();
+
+        try {
+            Contato contato = controller.pesquisarContatoPorId(id);
+
+            if (contato == null) {
+                mostrarMensagem("Contato não encontrado.");
+                return;
+            }
+
+            System.out.println("Informe os novos dados:");
+
+            Contato novosDados = lerCamposContato();
+
+            novosDados.setIdContato(contato.getIdContato());
+
+            if (controller.atualizarContato(novosDados)) {
+                mostrarMensagem("Contato atualizado com sucesso!");
+            } else {
+                mostrarMensagem("Não foi possível atualizar o contato.");
+            }
+
+        } catch (SQLException e) {
+            mostrarMensagem("Erro ao atualizar: " + e.getMessage());
+        }
+    }
+
+    // EXCLUIR CONTATO
+    public void executarExclusao() {
+
+        System.out.println("\n===== EXCLUIR CONTATO =====");
+
+        System.out.print("Digite o ID do contato: ");
+        int id = lerInteiro();
+
+        try {
+            Contato contato = controller.pesquisarContatoPorId(id);
+
+            if (contato == null) {
+                mostrarMensagem("Contato não encontrado.");
+                return;
+            }
+
+            exibirContato(contato);
+
+            System.out.print("Confirma a exclusão? (s/n): ");
+            String resposta = sc.nextLine();
+
+            if (resposta.equalsIgnoreCase("s")) {
+
+                if (controller.excluirContato(id)) {
+                    mostrarMensagem("Contato excluído com sucesso!");
+                } else {
+                    mostrarMensagem("Não foi possível excluir.");
+                }
+
+            } else {
+                mostrarMensagem("Exclusão cancelada.");
+            }
+
+        } catch (SQLException e) {
+            mostrarMensagem("Erro ao excluir: " + e.getMessage());
+        }
+    }
+
+    // ALTERAR FAVORITO
+    public void executarFavorito() {
+
+        System.out.println("\n===== ALTERAR FAVORITO =====");
+
+        System.out.print("Digite o ID do contato: ");
+        int id = lerInteiro();
+
+        try {
+            Contato contato = controller.pesquisarContatoPorId(id);
+
+            if (contato == null) {
+                mostrarMensagem("Contato não encontrado.");
+                return;
+            }
+
+            boolean novoFavorito = !contato.isFavorito();
+
+            if (controller.alterarFavorito(id, novoFavorito)) {
+                mostrarMensagem("Favorito atualizado com sucesso!");
+            } else {
+                mostrarMensagem("Não foi possível alterar o favorito.");
+            }
+
+        } catch (SQLException e) {
+            mostrarMensagem("Erro ao alterar favorito: " + e.getMessage());
+        }
+    }
+
+    // EXIBIR CONTATO
+    private void exibirContato(Contato contato) {
+
+        System.out.println("\n----------------------------");
+        System.out.println("ID: " + contato.getIdContato());
+        System.out.println("Nome: " + contato.getNome());
+        System.out.println("Telefone: " + contato.getTelefone());
+        System.out.println("E-mail: " + contato.getEmail());
+        System.out.println("Aniversário: " + contato.getAniversario());
+        System.out.println("Observação: " + contato.getObservacao());
+        System.out.println("Categoria: " + contato.getCategoria());
+        System.out.println("Favorito: " +
+                (contato.isFavorito() ? "Sim" : "Não"));
+        System.out.println("----------------------------");
+    }
+
+    // LER NÚMERO
+    private int lerInteiro() {
+
+        while (true) {
+            try {
+                int numero = Integer.parseInt(sc.nextLine().trim());
+                return numero;
+            } catch (NumberFormatException e) {
+                System.out.print("Digite um número válido: ");
+            }
+        }
+    }
+
+    // MOSTRAR MENSAGEM
+    private void mostrarMensagem(String mensagem) {
+
+        if (mensagem == null) {
+            mensagem = "Não foi possível realizar a operação.";
+        }
 
         System.out.println(mensagem);
-    }
-    
-    public void mostrarContatos(List<Contato> contatos) {
-
-        System.out.println("\n=== LISTA DE CONTATOS ===");
-
-        if (contatos.isEmpty()) {
-            mostrarMensagem("Nenhum contato cadastrado.");
-            return;
-        }
-
-        for (Contato contato : contatos) {
-            System.out.println(contato);
-        }
-    }
-    
-    public void mostrarResultadoPesquisa(Contato contato) {
-
-        if (contato == null) {
-
-            mostrarMensagem("Contato não encontrado.");
-
-        } else {
-
-            System.out.println("\nContato encontrado:");
-            System.out.println(contato);
-        }
-    }
-    
-    public boolean confirmarExclusao() {
-
-        System.out.print("Deseja realmente excluir? (S/N): ");
-
-        String resposta = sc.nextLine();
-
-        return resposta.equalsIgnoreCase("S");
-    }
-    
-    public boolean executarSaida() {
-
-        boolean salvou = controller.salvarContatos();
-
-        if (salvou) {
-            mostrarEncerramento();
-            return true;
-        }
-
-        mostrarMensagem("Erro ao salvar os contatos!");
-        mostrarMensagem("A aplicação permanecerá em execução.");
-
-        return false;
     }
 }
