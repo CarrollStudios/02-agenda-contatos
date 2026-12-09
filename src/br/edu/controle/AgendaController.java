@@ -1,6 +1,7 @@
+
 package br.edu.controle;
 
-import java.util.ArrayList;
+import java.sql.SQLException;
 import java.util.List;
 
 import br.edu.dao.ContatoDAO;
@@ -8,61 +9,109 @@ import br.edu.modelo.Contato;
 
 public class AgendaController {
 
-    private List<Contato> contatos;
-    private ContatoDAO dao;
+    private final ContatoDAO dao;
+    private String loginUsuario;
 
-    public AgendaController(List<Contato> contatos, ContatoDAO dao) {
-        this.contatos = contatos;
+    public AgendaController(ContatoDAO dao, String loginUsuario) {
         this.dao = dao;
+        this.loginUsuario = loginUsuario;
     }
-    
-    public List<Contato> listarContatos() {
-    	return contatos;
-    }
-    
-    public boolean salvarContatos() {
-        return dao.salvarContatos(contatos);
-    }
-    
-    public void adicionarContato(Contato contato) {
-        contatos.add(contato);
-    }
-    
-    public Contato pesquisarContato(String nome) {
 
-        for (Contato contato : contatos) {
+    // VALIDAR CONTATO
+    public String validar(Contato contato) {
 
-            if (contato.getNome().equalsIgnoreCase(nome)) {
-                return contato;
-            }
+        if (contato == null) {
+            return "Contato não informado.";
+        }
+
+        if (contato.getNome() == null ||
+                contato.getNome().trim().isEmpty()) {
+            return "O nome é obrigatório.";
+        }
+
+        if (contato.getTelefone() == null ||
+                contato.getTelefone().trim().isEmpty()) {
+            return "O telefone é obrigatório.";
+        }
+
+        if (loginUsuario == null ||
+                loginUsuario.trim().isEmpty()) {
+            return "Login do usuário não informado.";
         }
 
         return null;
     }
-    
-    public boolean atualizarContato(String nome, String novoNome, String novoCelular, String novoEmail) {
 
-        Contato contato = pesquisarContato(nome);
+    // CADASTRAR
+    public boolean adicionarContato(Contato contato)
+            throws SQLException {
 
-        if (contato == null) {
+        String erro = validar(contato);
+
+        if (erro != null) {
             return false;
         }
 
-        contato.setNome(novoNome);
-        contato.setCelular(novoCelular);
-        contato.setEmail(novoEmail);
+        contato.setLoginUsuario(loginUsuario);
 
-        return true;
+        return dao.cadastrarContato(contato);
     }
-    
-    public boolean excluirContato(String nome) {
 
-        Contato contato = pesquisarContato(nome);
+    // LISTAR
+    public List<Contato> listarContatos() throws SQLException {
+        return dao.listarContatos(loginUsuario);
+    }
 
-        if (contato == null) {
+    // PESQUISAR POR ID
+    public Contato pesquisarContatoPorId(int id) throws SQLException {
+        return dao.pesquisarPorId(id, loginUsuario);
+    }
+
+    // PESQUISAR POR NOME
+    public List<Contato> pesquisarContatosPorNome(String nome)
+            throws SQLException {
+
+        if (nome == null || nome.trim().isEmpty()) {
+            return listarContatos();
+        }
+
+        return dao.pesquisarPorNome(nome.trim(), loginUsuario);
+    }
+
+    // ATUALIZAR
+    public boolean atualizarContato(Contato contato)
+            throws SQLException {
+
+        String erro = validar(contato);
+
+        if (erro != null) {
             return false;
         }
 
-        return contatos.remove(contato);
+        contato.setLoginUsuario(loginUsuario);
+
+        return dao.editarContato(contato);
+    }
+
+    // ALTERAR FAVORITO
+    public boolean alterarFavorito(int id, boolean favorito)
+            throws SQLException {
+
+        return dao.alterarFavorito(id, loginUsuario, favorito);
+    }
+
+    // EXCLUIR
+    public boolean excluirContato(int id) throws SQLException {
+        return dao.excluirContato(id, loginUsuario);
+    }
+
+    // ALTERAR LOGIN DO USUÁRIO
+    public void setLoginUsuario(String loginUsuario) {
+        this.loginUsuario = loginUsuario;
+    }
+
+    // ENCERRAR CONEXÃO
+    public void encerrar() {
+        dao.fecharConexao();
     }
 }
