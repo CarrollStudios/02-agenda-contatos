@@ -1,0 +1,3 @@
+db.url=jdbc:mysql://localhost:3306/agenda_contatos
+db.usuario=SEU_USUARIO_MYSQL
+db.senha=SUA_SENHA_MYSQL
