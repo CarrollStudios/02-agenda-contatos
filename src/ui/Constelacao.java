@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 import javax.swing.JPanel;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * Constelacao: a area de "favoritos".

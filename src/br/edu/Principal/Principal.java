@@ -1,10 +1,10 @@
-package br.edu.principal;
+package br.edu.Principal;
 
 import java.util.Scanner;
 
 import br.edu.controle.AgendaController;
-import br.edu.dao.ContatoDAO;
-import br.edu.visao.AgendaView;
+import banco.dao.ContatoDAO;
+import br.edu.view.AgendaView;
 
 public class Principal {
 

@@ -1,4 +1,4 @@
-package br.edu.dao;
+package banco.dao;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,7 +9,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-import br.edu.conexao.ConexaoMySQL;
+import banco.ConexaoMySQL;
 import br.edu.modelo.Categoria;
 import br.edu.modelo.Contato;
 

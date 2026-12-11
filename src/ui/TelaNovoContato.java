@@ -24,7 +24,7 @@ import javax.swing.JPanel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * TelaNovoContato: o formulario para adicionar um contato.
@@ -396,13 +396,14 @@ public class TelaNovoContato extends JPanel {
             return; // fica na tela, com os campos errados em vermelho
         }
 
+        // Contato e a classe-modelo do back-end (br.edu.modelo): o celular vai em "telefone"
         Contato contato = new Contato(
                 campoNome.getTexto(),
                 campoCelular.getTexto(),
-                campoEmail.getTexto(),
-                campoObservacao.getTexto(),
-                campoAniversario.getTexto(),
-                favorito);
+                campoEmail.getTexto());
+        contato.setObservacao(campoObservacao.getTexto());
+        contato.setAniversario(Aniversario.deTexto(campoAniversario.getTexto())); // "05/03" vira uma data
+        contato.setFavorito(favorito);
         concluir(contato);
     }
 

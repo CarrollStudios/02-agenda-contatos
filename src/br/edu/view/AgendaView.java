@@ -1,5 +1,5 @@
 
-package br.edu.visao;
+package br.edu.view;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
