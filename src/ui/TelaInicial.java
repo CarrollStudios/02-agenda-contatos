@@ -26,15 +26,14 @@ import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * TelaInicial: a primeira tela da agenda.
  * De cima para baixo: cabecalho (logo + "carroll"), busca, "favoritos"
  * (a constelacao), "contatos" com a lista de cards, e o botao "+" no canto.
  *
- * Front-end x back-end: hoje a lista vem de contatos de exemplo.
- * Depois, o metodo carregarContatos() vai pedir a lista ao back-end,
+ * Front-end x back-end: o metodo carregarContatos() pede a lista ao back-end,
  * que busca no MySQL. A tela so MOSTRA; quem guarda e o back-end.
  */
 public class TelaInicial extends JPanel {
@@ -77,16 +76,16 @@ public class TelaInicial extends JPanel {
     }
 
     /**
-     * Hoje: contatos de exemplo (com os campos combinados com a equipe).
-     * Depois: aqui vai entrar a chamada ao metodo do back-end que lista os contatos.
+     * Pede a lista ao back-end (AgendaController -> ContatoDAO -> MySQL).
      */
     private void carregarContatos() {
-        contatos.add(new Contato("ana lima", "(85) 99811-2233", "ana@email.com", "prima", "05/08", true));
-        contatos.add(new Contato("bruno costa", "(85) 99123-4567", "bruno@email.com", "colega de POO", "12/03", true));
-        contatos.add(new Contato("carla dias", "(85) 98234-1122", "carla@email.com", "", "20/11", false));
-        contatos.add(new Contato("diego alves", "(85) 99876-5544", "diego@email.com", "vizinho", "", true));
-        contatos.add(new Contato("lia souza", "(85) 98765-4321", "lia@email.com", "melhor amiga", "02/02", true));
-        contatos.add(new Contato("theo martins", "(85) 99654-7788", "theo@email.com", "", "", true));
+        contatos = janela.listarContatos(); // a janela pede a lista ao back-end
+    }
+
+    // Busca a lista de novo no back-end e redesenha (depois de salvar, editar ou excluir)
+    public void recarregar() {
+        carregarContatos();
+        buscar();
     }
 
     // Monta a parte de cima e a lista, uma embaixo da outra (BoxLayout vertical)
@@ -285,6 +284,7 @@ public class TelaInicial extends JPanel {
     // (depois: chamar o metodo do back-end que salva essa mudanca no banco)
     private void trocarFavorito(Contato c) {
         c.setFavorito(!c.isFavorito());
+        janela.salvarFavorito(c); // grava a mudança no banco
         buscar(); // redesenha a lista e a constelacao
     }
 
@@ -336,6 +336,20 @@ public class TelaInicial extends JPanel {
     public void removerContato(Contato contato) {
         contatos.remove(contato);
         buscar();
+    }
+
+    // Depois de salvar no banco, a lista volta com objetos novos:
+    // entao procuramos o contato recem-salvo pelo nome para destacar o card dele.
+    public void destacarPeloNome(String nome) {
+        Contato encontrado = null;
+        for (Contato c : contatos) {
+            if (c.getNome().equalsIgnoreCase(nome)) {
+                encontrado = c;
+            }
+        }
+        if (encontrado != null) {
+            destacarContato(encontrado);
+        }
     }
 
     /**

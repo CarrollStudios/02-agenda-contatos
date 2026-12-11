@@ -14,7 +14,7 @@ import java.awt.event.MouseEvent;
 
 import javax.swing.JPanel;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * CardContato: o cartao de UM contato na lista (avatar, nome, celular e estrela).
@@ -116,7 +116,7 @@ public class CardContato extends JPanel {
 
         g2.setColor(Tema.TEXTO_APAGADO);
         g2.setFont(Tema.texto(13));
-        g2.drawString(contato.getCelular(), 82, h / 2 + 17);
+        g2.drawString(Aniversario.semNulo(contato.getTelefone()), 82, h / 2 + 17);
 
         // 5. Estrela de favorito: cheia se for favorito, so contorno se nao for
         Desenho.estrela(g2, w - 30, h / 2, 10, contato.isFavorito());

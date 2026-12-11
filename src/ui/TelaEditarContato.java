@@ -1,6 +1,6 @@
 package ui;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * TelaEditarContato: o formulario para alterar um contato.
@@ -22,11 +22,11 @@ public class TelaEditarContato extends TelaNovoContato {
         this.original = original;
 
         // preenche os campos com os dados que o contato ja tem
-        campoNome.setTexto(original.getNome());
-        campoCelular.setTexto(original.getCelular());
-        campoEmail.setTexto(original.getEmail());
-        campoAniversario.setTexto(original.getAniversario());
-        campoObservacao.setTexto(original.getObservacao());
+        campoNome.setTexto(Aniversario.semNulo(original.getNome()));
+        campoCelular.setTexto(Aniversario.semNulo(original.getTelefone()));
+        campoEmail.setTexto(Aniversario.semNulo(original.getEmail()));
+        campoAniversario.setTexto(Aniversario.paraTexto(original.getAniversario()));
+        campoObservacao.setTexto(Aniversario.semNulo(original.getObservacao()));
         setFavorito(original.isFavorito());
     }
 
@@ -51,10 +51,11 @@ public class TelaEditarContato extends TelaNovoContato {
         janela.mostrarDetalhes(original);
     }
 
-    // Salvar: troca o contato antigo pelo novo
-    // (depois: aqui entra o metodo "alterar" do back-end, que atualiza no MySQL)
+    // Salvar: manda o contato alterado para o back-end (que atualiza no MySQL).
+    // O id diz ao banco QUAL contato mudar, entao o alterado leva o id do original.
     @Override
     protected void concluir(Contato alterado) {
+        alterado.setIdContato(original.getIdContato());
         janela.salvarEdicao(original, alterado);
     }
 }

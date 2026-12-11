@@ -10,7 +10,7 @@ import java.awt.event.MouseAdapter;
 
 import javax.swing.JPanel;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * AvisoExcluir: a caixinha "excluir contato?" que aparece POR CIMA da tela

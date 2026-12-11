@@ -20,7 +20,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import model.Contato;
+import br.edu.modelo.Contato;
 
 /**
  * TelaDetalhes: mostra todas as informacoes de UM contato.
@@ -125,6 +125,7 @@ public class TelaDetalhes extends JPanel {
             @Override
             public void mouseClicked(MouseEvent e) {
                 contato.setFavorito(!contato.isFavorito());
+                janela.salvarFavorito(contato); // grava a mudança no banco
                 estrela.repaint();
             }
         });
@@ -210,9 +211,9 @@ public class TelaDetalhes extends JPanel {
         caixa.setLayout(new BoxLayout(caixa, BoxLayout.Y_AXIS));
         caixa.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        caixa.add(linhaInformacao("celular", contato.getCelular()));
+        caixa.add(linhaInformacao("celular", contato.getTelefone()));
         caixa.add(linhaInformacao("e-mail", contato.getEmail()));
-        caixa.add(linhaInformacao("aniversário", contato.getAniversario()));
+        caixa.add(linhaInformacao("aniversário", Aniversario.paraTexto(contato.getAniversario())));
         caixa.add(linhaInformacao("observação", contato.getObservacao()));
         caixa.setMaximumSize(new Dimension(Integer.MAX_VALUE, 4 * 58));
         return caixa;

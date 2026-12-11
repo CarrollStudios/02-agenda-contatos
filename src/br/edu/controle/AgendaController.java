@@ -4,7 +4,7 @@ package br.edu.controle;
 import java.sql.SQLException;
 import java.util.List;
 
-import br.edu.dao.ContatoDAO;
+import banco.dao.ContatoDAO;
 import br.edu.modelo.Contato;
 
 public class AgendaController {
